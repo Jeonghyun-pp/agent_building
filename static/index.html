@@ -156,6 +156,16 @@
                 <pre id="system-prompt" class="mono text-xs text-gray-300 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto">로딩 중...</pre>
             </div>
 
+            <!-- Knowledge Base -->
+            <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+                <h3 class="text-sm font-semibold text-gray-400 mb-3 flex items-center gap-2">
+                    📚 Knowledge Base <span id="knowledge-count" class="text-xs text-gray-600 font-normal">(0개)</span>
+                </h3>
+                <div id="knowledge-list" class="space-y-1.5 max-h-40 overflow-y-auto">
+                    <p class="text-xs text-gray-500">로딩 중...</p>
+                </div>
+            </div>
+
             <!-- Tools -->
             <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
                 <h3 class="text-sm font-semibold text-gray-400 mb-3 flex items-center gap-2">
@@ -274,6 +284,21 @@
             document.getElementById('model-name').textContent = info.model;
             if (info.userRequest) {
                 document.getElementById('request-input').value = info.userRequest;
+            }
+
+            // Render knowledge base
+            const knowledgeList = document.getElementById('knowledge-list');
+            const knowledgeCount = document.getElementById('knowledge-count');
+            const knowledge = info.knowledge || [];
+            knowledgeCount.textContent = `(${knowledge.length}개)`;
+            if (knowledge.length === 0) {
+                knowledgeList.innerHTML = '<p class="text-xs text-gray-500">비어 있음 — agent.py의 KNOWLEDGE 리스트를 채우세요</p>';
+            } else {
+                knowledgeList.innerHTML = knowledge.map((k, i) => `
+                    <div class="text-xs text-gray-400 py-1.5 px-2.5 rounded bg-gray-800/50 border border-gray-700/50 truncate" title="${k.replace(/"/g, '&quot;')}">
+                        <span class="text-gray-600 mono mr-1">${i + 1}.</span> ${k}
+                    </div>
+                `).join('');
             }
 
             // Render tools

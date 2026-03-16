@@ -21,10 +21,17 @@ from fastapi.staticfiles import StaticFiles
 app = FastAPI()
 
 
+_embedding_cache_backup = {}
+
 def load_agent_module():
     """agent.py를 (재)로드하여 최신 코드를 반영합니다."""
+    global _embedding_cache_backup
     import agent as agent_module
+    # reload 전에 임베딩 캐시를 백업
+    _embedding_cache_backup = getattr(agent_module, "_embedding_cache", _embedding_cache_backup)
     importlib.reload(agent_module)
+    # reload 후 캐시 복원
+    agent_module._embedding_cache = _embedding_cache_backup
     return agent_module
 
 
@@ -70,12 +77,13 @@ def get_info():
     try:
         m = load_agent_module()
         return {
-            "name": getattr(m, "AGENT_NAME", "Agent"),
+            "name": getattr(m, "AGENT_NAME", None) or "Agent",
             "systemPrompt": getattr(m, "SYSTEM_PROMPT", ""),
             "tools": [
                 {"name": t.name, "description": t.description}
                 for t in getattr(m, "tools", [])
             ],
+            "knowledge": getattr(m, "KNOWLEDGE", []),
             "userRequest": getattr(m, "USER_REQUEST", ""),
             "model": getattr(m, "MODEL", "gpt-4o-mini"),
         }
