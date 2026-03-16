@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agent Workshop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap');
+
+        * { font-family: 'Noto Sans KR', sans-serif; }
+        code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+
+        body { background: #030712; color: #e2e8f0; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
+        /* Step card animation */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .step-card {
+            animation: slideIn 0.35s ease-out forwards;
+        }
+
+        /* Node glow */
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 8px var(--glow-color); }
+            50% { box-shadow: 0 0 24px var(--glow-color), 0 0 48px var(--glow-color); }
+        }
+        .node-active {
+            animation: pulse-glow 1.5s ease-in-out infinite;
+            border-color: var(--glow-color) !important;
+            background: color-mix(in srgb, var(--glow-color) 10%, #111827) !important;
+        }
+
+        /* Arrow animation */
+        @keyframes flow {
+            from { stroke-dashoffset: 20; }
+            to { stroke-dashoffset: 0; }
+        }
+        .arrow-active {
+            stroke-dasharray: 6 4;
+            animation: flow 0.6s linear infinite;
+        }
+
+        /* Status badge */
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .status-running .status-dot { animation: blink 1s ease-in-out infinite; }
+
+        /* Answer card */
+        .answer-card {
+            background: linear-gradient(135deg, rgba(139,92,246,0.1), rgba(59,130,246,0.1));
+            border: 1px solid rgba(139,92,246,0.3);
+        }
+
+        /* Tool badge */
+        .tool-badge {
+            background: rgba(16,185,129,0.1);
+            border: 1px solid rgba(16,185,129,0.3);
+            color: #6ee7b7;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- ═══ Header ═══ -->
+    <header class="bg-gray-900/80 backdrop-blur border-b border-gray-800 px-6 py-3 flex items-center justify-between flex-shrink-0">
+        <div class="flex items-center gap-3">
+            <span class="text-2xl">🤖</span>
+            <div>
+                <h1 class="text-lg font-bold" id="header-agent-name">AI Agent</h1>
+                <p class="text-xs text-gray-500">AI Agent Workshop</p>
+            </div>
+        </div>
+        <div id="status-badge" class="flex items-center gap-2 px-3 py-1 rounded-full bg-gray-800 text-sm text-gray-400">
+            <span class="status-dot w-2 h-2 rounded-full bg-gray-500 inline-block"></span>
+            <span class="status-text">대기 중</span>
+        </div>
+    </header>
+
+    <!-- ═══ Main Layout ═══ -->
+    <main class="flex-1 flex overflow-hidden">
+
+        <!-- ─── Left Panel: Agent Info ─── -->
+        <aside class="w-[420px] border-r border-gray-800 overflow-y-auto p-5 space-y-4 flex-shrink-0">
+
+            <!-- Agent Loop Diagram -->
+            <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+                <h3 class="text-sm font-semibold text-gray-400 mb-4 flex items-center gap-2">
+                    🔄 Agent 실행 루프
+                </h3>
+                <div class="relative">
+                    <!-- Diagram nodes -->
+                    <div class="flex flex-col items-center gap-3">
+                        <!-- User -->
+                        <div id="node-user" class="diagram-node w-full py-2.5 px-4 rounded-lg border border-gray-700 bg-gray-800/50 text-center text-sm transition-all duration-300"
+                             style="--glow-color: #64748b;">
+                            <span class="mr-1.5">👤</span> 사용자 요청
+                        </div>
+
+                        <svg width="20" height="24" class="text-gray-600"><path d="M10 0 L10 18 M4 14 L10 20 L16 14" stroke="currentColor" stroke-width="1.5" fill="none" id="arrow-user-think"/></svg>
+
+                        <!-- Think -->
+                        <div id="node-think" class="diagram-node w-full py-2.5 px-4 rounded-lg border border-blue-900/50 bg-gray-800/50 text-center text-sm transition-all duration-300"
+                             style="--glow-color: #3b82f6;">
+                            <span class="mr-1.5">🧠</span> <span class="text-blue-400 font-medium">Think</span> — LLM이 상황을 분석하고 판단
+                        </div>
+
+                        <svg width="20" height="24" class="text-gray-600"><path d="M10 0 L10 18 M4 14 L10 20 L16 14" stroke="currentColor" stroke-width="1.5" fill="none" id="arrow-think-act"/></svg>
+
+                        <!-- Act -->
+                        <div id="node-act" class="diagram-node w-full py-2.5 px-4 rounded-lg border border-emerald-900/50 bg-gray-800/50 text-center text-sm transition-all duration-300"
+                             style="--glow-color: #10b981;">
+                            <span class="mr-1.5">⚡</span> <span class="text-emerald-400 font-medium">Act</span> — Tool을 호출하여 행동
+                        </div>
+
+                        <svg width="20" height="24" class="text-gray-600"><path d="M10 0 L10 18 M4 14 L10 20 L16 14" stroke="currentColor" stroke-width="1.5" fill="none" id="arrow-act-observe"/></svg>
+
+                        <!-- Observe -->
+                        <div id="node-observe" class="diagram-node w-full py-2.5 px-4 rounded-lg border border-amber-900/50 bg-gray-800/50 text-center text-sm transition-all duration-300"
+                             style="--glow-color: #f59e0b;">
+                            <span class="mr-1.5">👁️</span> <span class="text-amber-400 font-medium">Observe</span> — 결과를 관찰
+                        </div>
+
+                        <!-- Loop arrow -->
+                        <div class="w-full flex items-center gap-2 px-2">
+                            <div class="flex-1 border-t border-dashed border-gray-700" id="loop-line"></div>
+                            <span class="text-xs text-gray-500" id="loop-label">↑ 목표 미달성 시 Think으로 복귀</span>
+                            <div class="flex-1 border-t border-dashed border-gray-700"></div>
+                        </div>
+
+                        <svg width="20" height="24" class="text-gray-600"><path d="M10 0 L10 18 M4 14 L10 20 L16 14" stroke="currentColor" stroke-width="1.5" fill="none" id="arrow-observe-answer"/></svg>
+
+                        <!-- Answer -->
+                        <div id="node-answer" class="diagram-node w-full py-2.5 px-4 rounded-lg border border-violet-900/50 bg-gray-800/50 text-center text-sm transition-all duration-300"
+                             style="--glow-color: #8b5cf6;">
+                            <span class="mr-1.5">💬</span> <span class="text-violet-400 font-medium">Answer</span> — 최종 답변 생성
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Prompt -->
+            <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+                <h3 class="text-sm font-semibold text-gray-400 mb-3 flex items-center gap-2">
+                    📋 System Prompt
+                </h3>
+                <pre id="system-prompt" class="mono text-xs text-gray-300 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto">로딩 중...</pre>
+            </div>
+
+            <!-- Tools -->
+            <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+                <h3 class="text-sm font-semibold text-gray-400 mb-3 flex items-center gap-2">
+                    🔧 등록된 Tools
+                </h3>
+                <div id="tools-list" class="space-y-2">
+                    <p class="text-xs text-gray-500">로딩 중...</p>
+                </div>
+            </div>
+
+            <!-- Model Info -->
+            <div class="bg-gray-900 rounded-xl border border-gray-800 p-4 flex items-center gap-3">
+                <span class="text-lg">🧬</span>
+                <div>
+                    <p class="text-xs text-gray-500">Model</p>
+                    <p id="model-name" class="text-sm font-medium mono">—</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ─── Right Panel: Execution ─── -->
+        <section class="flex-1 flex flex-col overflow-hidden">
+
+            <!-- Input bar -->
+            <div class="p-4 border-b border-gray-800 flex gap-3 flex-shrink-0">
+                <input
+                    id="request-input"
+                    type="text"
+                    placeholder="Agent에게 요청할 내용을 입력하세요..."
+                    class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-4 py-2.5 text-sm
+                           focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30
+                           placeholder:text-gray-600 transition-all"
+                />
+                <button
+                    id="run-btn"
+                    onclick="runAgent()"
+                    class="bg-blue-600 hover:bg-blue-500 disabled:bg-gray-700 disabled:text-gray-500
+                           px-6 py-2.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2"
+                >
+                    <span>▶</span> 실행
+                </button>
+                <button
+                    id="reset-btn"
+                    onclick="resetUI()"
+                    class="bg-gray-800 hover:bg-gray-700 px-4 py-2.5 rounded-lg text-sm text-gray-400 transition-all"
+                >
+                    초기화
+                </button>
+            </div>
+
+            <!-- Execution Log -->
+            <div id="log-container" class="flex-1 overflow-y-auto p-5 space-y-3">
+                <!-- Empty state -->
+                <div id="empty-state" class="flex flex-col items-center justify-center h-full text-gray-600">
+                    <span class="text-5xl mb-4">🚀</span>
+                    <p class="text-lg font-medium mb-1">Agent 실행 대기 중</p>
+                    <p class="text-sm">요청을 입력하고 <span class="text-blue-400">실행</span> 버튼을 누르세요</p>
+                </div>
+            </div>
+
+            <!-- Stats bar -->
+            <div id="stats-bar" class="border-t border-gray-800 px-5 py-2.5 flex-shrink-0 hidden">
+                <div class="flex items-center gap-6 text-xs text-gray-500">
+                    <span>🔄 루프: <span id="stat-loops" class="text-gray-300 font-medium">0</span>회</span>
+                    <span>🔧 Tool 호출: <span id="stat-tools" class="text-gray-300 font-medium">0</span>회</span>
+                    <span>⏱️ 소요: <span id="stat-time" class="text-gray-300 font-medium">0.0</span>초</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+    // ═══════════════════════════════════════════
+    // State
+    // ═══════════════════════════════════════════
+    let isRunning = false;
+    let eventSource = null;
+    let stats = { loops: 0, tools: 0, startTime: 0 };
+
+    const icons = {
+        system: '⚙️', user: '👤', think: '🧠',
+        act: '⚡', observe: '👁️', answer: '💬', error: '❌'
+    };
+    const labels = {
+        system: 'System', user: 'User', think: 'Think',
+        act: 'Act', observe: 'Observe', answer: 'Answer', error: 'Error'
+    };
+    const colors = {
+        system: 'gray',  user: 'slate',  think: 'blue',
+        act: 'emerald',  observe: 'amber', answer: 'violet', error: 'red'
+    };
+    const borderColors = {
+        system: '#475569', user: '#475569', think: '#3b82f6',
+        act: '#10b981', observe: '#f59e0b', answer: '#8b5cf6', error: '#ef4444'
+    };
+
+    // ═══════════════════════════════════════════
+    // Init
+    // ═══════════════════════════════════════════
+    document.addEventListener('DOMContentLoaded', fetchInfo);
+    document.getElementById('request-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !isRunning) runAgent();
+    });
+
+    async function fetchInfo() {
+        try {
+            const res = await fetch('/api/info');
+            const info = await res.json();
+            if (info.error) {
+                document.getElementById('system-prompt').textContent = '⚠️ agent.py 로드 오류:\n' + info.error;
+                return;
+            }
+            document.getElementById('header-agent-name').textContent = info.name;
+            document.title = `${info.name} — AI Agent Workshop`;
+            document.getElementById('system-prompt').textContent = info.systemPrompt.trim();
+            document.getElementById('model-name').textContent = info.model;
+            if (info.userRequest) {
+                document.getElementById('request-input').value = info.userRequest;
+            }
+
+            // Render tools
+            const toolsEl = document.getElementById('tools-list');
+            toolsEl.innerHTML = info.tools.map(t => `
+                <div class="flex items-start gap-2 p-2.5 rounded-lg bg-gray-800/50 border border-gray-700/50">
+                    <span class="tool-badge text-xs px-1.5 py-0.5 rounded mono flex-shrink-0 mt-0.5">${t.name}</span>
+                    <span class="text-xs text-gray-400">${t.description}</span>
+                </div>
+            `).join('');
+        } catch (e) {
+            console.error('Failed to fetch info:', e);
+        }
+    }
+
+    // ═══════════════════════════════════════════
+    // Run Agent (SSE)
+    // ═══════════════════════════════════════════
+    function runAgent() {
+        if (isRunning) return;
+
+        const request = document.getElementById('request-input').value.trim();
+        if (!request) return;
+
+        resetUI();
+        isRunning = true;
+        stats = { loops: 0, tools: 0, startTime: Date.now() };
+
+        setStatus('running', '실행 중...');
+        document.getElementById('run-btn').disabled = true;
+        document.getElementById('empty-state')?.remove();
+        document.getElementById('stats-bar').classList.remove('hidden');
+
+        const url = '/api/run?request=' + encodeURIComponent(request);
+        eventSource = new EventSource(url);
+
+        eventSource.onmessage = (event) => {
+            const step = JSON.parse(event.data);
+
+            if (step.type === 'done') {
+                finish();
+                return;
+            }
+
+            // Update stats
+            if (step.type === 'think') stats.loops = step.loop || stats.loops;
+            if (step.type === 'act') stats.tools++;
+            updateStats();
+
+            // Highlight diagram node
+            highlightNode(step.type);
+
+            // Add step card
+            addStep(step);
+        };
+
+        eventSource.onerror = () => {
+            if (isRunning) {
+                addStep({ type: 'error', content: '서버 연결이 끊어졌습니다.' });
+                finish();
+            }
+        };
+    }
+
+    function finish() {
+        isRunning = false;
+        if (eventSource) { eventSource.close(); eventSource = null; }
+        document.getElementById('run-btn').disabled = false;
+        setStatus('done', '완료');
+        clearHighlight();
+        updateStats();
+    }
+
+    // ═══════════════════════════════════════════
+    // UI Helpers
+    // ═══════════════════════════════════════════
+    function addStep(step) {
+        const container = document.getElementById('log-container');
+        const card = document.createElement('div');
+        const color = borderColors[step.type] || '#475569';
+
+        let extraClass = '';
+        if (step.type === 'answer') extraClass = 'answer-card';
+
+        card.className = `step-card ${extraClass} rounded-xl p-4 bg-gray-900/80 border border-gray-800`;
+        card.style.borderLeftWidth = '3px';
+        card.style.borderLeftColor = color;
+
+        // Header
+        let header = `
+            <div class="flex items-center gap-2 mb-2">
+                <span class="text-base">${icons[step.type] || '📌'}</span>
+                <span class="text-xs font-semibold uppercase tracking-wider" style="color: ${color}">
+                    ${labels[step.type] || step.type}
+                </span>
+                ${step.loop ? `<span class="text-xs text-gray-600 mono">Loop ${step.loop}</span>` : ''}
+                ${step.toolName ? `<span class="tool-badge text-xs px-1.5 py-0.5 rounded mono">${step.toolName}</span>` : ''}
+            </div>
+        `;
+
+        // Content
+        let content = '';
+        if (step.type === 'act') {
+            content = `<pre class="mono text-sm text-emerald-300 bg-gray-800/60 rounded-lg p-3 overflow-x-auto">${escapeHtml(step.content)}</pre>`;
+        } else if (step.type === 'answer') {
+            content = `<div class="text-sm leading-relaxed whitespace-pre-wrap text-gray-200">${formatAnswer(step.content)}</div>`;
+        } else if (step.type === 'error') {
+            content = `<pre class="mono text-xs text-red-400 bg-red-950/30 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap">${escapeHtml(step.content)}</pre>`;
+        } else if (step.type === 'observe') {
+            content = `<pre class="mono text-xs text-amber-200/80 bg-gray-800/60 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap max-h-40 overflow-y-auto">${escapeHtml(step.content)}</pre>`;
+        } else {
+            content = `<p class="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap">${escapeHtml(step.content)}</p>`;
+        }
+
+        card.innerHTML = header + content;
+        container.appendChild(card);
+
+        // Scroll to bottom
+        requestAnimationFrame(() => {
+            container.scrollTop = container.scrollHeight;
+        });
+    }
+
+    function highlightNode(type) {
+        // Clear all
+        document.querySelectorAll('.diagram-node').forEach(n => n.classList.remove('node-active'));
+
+        const nodeMap = {
+            user: 'node-user', think: 'node-think',
+            act: 'node-act', observe: 'node-observe', answer: 'node-answer'
+        };
+        const nodeId = nodeMap[type];
+        if (nodeId) {
+            document.getElementById(nodeId)?.classList.add('node-active');
+        }
+    }
+
+    function clearHighlight() {
+        document.querySelectorAll('.diagram-node').forEach(n => n.classList.remove('node-active'));
+    }
+
+    function setStatus(state, text) {
+        const badge = document.getElementById('status-badge');
+        const dot = badge.querySelector('.status-dot');
+        const label = badge.querySelector('.status-text');
+        label.textContent = text;
+        badge.classList.remove('status-running');
+
+        if (state === 'running') {
+            dot.className = 'status-dot w-2 h-2 rounded-full bg-blue-500 inline-block';
+            badge.classList.add('status-running');
+        } else if (state === 'done') {
+            dot.className = 'status-dot w-2 h-2 rounded-full bg-emerald-500 inline-block';
+        } else {
+            dot.className = 'status-dot w-2 h-2 rounded-full bg-gray-500 inline-block';
+        }
+    }
+
+    function updateStats() {
+        document.getElementById('stat-loops').textContent = stats.loops;
+        document.getElementById('stat-tools').textContent = stats.tools;
+        const elapsed = ((Date.now() - stats.startTime) / 1000).toFixed(1);
+        document.getElementById('stat-time').textContent = elapsed;
+    }
+
+    function resetUI() {
+        if (eventSource) { eventSource.close(); eventSource = null; }
+        isRunning = false;
+
+        const container = document.getElementById('log-container');
+        container.innerHTML = `
+            <div id="empty-state" class="flex flex-col items-center justify-center h-full text-gray-600">
+                <span class="text-5xl mb-4">🚀</span>
+                <p class="text-lg font-medium mb-1">Agent 실행 대기 중</p>
+                <p class="text-sm">요청을 입력하고 <span class="text-blue-400">실행</span> 버튼을 누르세요</p>
+            </div>
+        `;
+
+        setStatus('idle', '대기 중');
+        document.getElementById('run-btn').disabled = false;
+        document.getElementById('stats-bar').classList.add('hidden');
+        clearHighlight();
+
+        // Re-fetch info (picks up agent.py changes)
+        fetchInfo();
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text || '';
+        return div.innerHTML;
+    }
+
+    function formatAnswer(text) {
+        if (!text) return '';
+        // Basic markdown-like formatting
+        return escapeHtml(text)
+            .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>')
+            .replace(/\n/g, '<br>');
+    }
+    </script>
+</body>
+</html>
