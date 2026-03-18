@@ -26,8 +26,9 @@ from openai import OpenAI
 import requests
 
 # 설정 (강사가 사전에 세팅 - 수정하지 마세요)
-os.environ["OPENAI_API_KEY"] = "your-api-key-here"
-MODEL = "gpt-4o-mini"
+os.environ["OPENROUTER_API_KEY"] = "your-openrouter-api-key-here"
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+MODEL = "openai/gpt-4o-mini"
 
 
 # ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
@@ -89,10 +90,13 @@ KNOWLEDGE = [
 # ║  🔍 RAG 검색 엔진 (수정하지 마세요)                            ║
 # ╚═══════════════════════════════════════════════════════════════╝
 
-_client = OpenAI()
+_client = OpenAI(
+    base_url=OPENROUTER_BASE_URL,
+    api_key=os.environ["OPENROUTER_API_KEY"],
+)
 
 def _get_embedding(text: str) -> list[float]:
-    resp = _client.embeddings.create(input=text, model="text-embedding-3-small")
+    resp = _client.embeddings.create(input=text, model="openai/text-embedding-3-small")
     return resp.data[0].embedding
 
 def _cosine_similarity(a: list[float], b: list[float]) -> float:

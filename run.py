@@ -10,6 +10,7 @@ AI Agent Workshop - 서버 실행 파일
 """
 
 import json
+import os
 import asyncio
 import importlib
 import traceback
@@ -43,9 +44,14 @@ def build_agent(agent_module):
 
     tools = agent_module.tools
     system_prompt = agent_module.SYSTEM_PROMPT
-    model = getattr(agent_module, "MODEL", "gpt-4o-mini")
+    model = getattr(agent_module, "MODEL", "openai/gpt-4o-mini")
 
-    llm = ChatOpenAI(model=model, temperature=0)
+    llm = ChatOpenAI(
+        model=model,
+        temperature=0,
+        openai_api_key=os.environ.get("OPENROUTER_API_KEY"),
+        openai_api_base="https://openrouter.ai/api/v1",
+    )
     llm_with_tools = llm.bind_tools(tools)
 
     def agent_node(state: MessagesState):
@@ -85,7 +91,7 @@ def get_info():
             ],
             "knowledge": getattr(m, "KNOWLEDGE", []),
             "userRequest": getattr(m, "USER_REQUEST", ""),
-            "model": getattr(m, "MODEL", "gpt-4o-mini"),
+            "model": getattr(m, "MODEL", "openai/gpt-4o-mini"),
         }
     except Exception as e:
         return {"error": str(e)}
@@ -207,7 +213,7 @@ if __name__ == "__main__":
         m = load_agent_module()
         agent_name = getattr(m, "AGENT_NAME", "Agent")
         tool_names = [t.name for t in getattr(m, "tools", [])]
-        model = getattr(m, "MODEL", "gpt-4o-mini")
+        model = getattr(m, "MODEL", "openai/gpt-4o-mini")
         print()
         print("  AI Agent Workshop")
         print("  " + "-" * 40)
