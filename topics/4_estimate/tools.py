@@ -28,8 +28,8 @@ from langchain_core.tools import tool
 # ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
 @tool
-def calculate_estimate(unit_price: int, labor_price: int, quantity: float, discount_rate: float) -> str:  #TODO 2: 이 Tool을 완성하세요
-    """자재 단가, 공임비, 수량, 할인율을 기반으로 견적가를 산출합니다."""
+def calculate_item(material_name: str, unit_price: int, labor_price: int, quantity: float) -> str:  #TODO 2: 이 Tool을 완성하세요
+    """단일 항목의 자재비와 공임비를 계산합니다."""
     # 여기에 견적 계산 로직을 작성하세요
     # 1. 자재비 = unit_price × quantity
     # 2. 공임비 = labor_price × quantity

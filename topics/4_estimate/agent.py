@@ -34,7 +34,7 @@ AI Agent Workshop - 나만의 Agent 만들기
 
 from config import MODEL
 from rag import search_knowledge
-from tools import calculate_estimate  #TODO 2: Tool을 추가로 만들었다면 여기서 import 하세요
+from tools import calculate_item  #TODO 2: Tool을 추가로 만들었다면 여기서 import 하세요
 
 
 # ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
@@ -58,7 +58,7 @@ SYSTEM_PROMPT = """
 
 # ── Agent가 사용할 도구 목록 ──────────────────────────────────
 
-tools = [search_knowledge, calculate_estimate]  #TODO 2: Tool을 추가로 만들었다면 이 리스트에 등록하세요
+tools = [search_knowledge, calculate_item]  #TODO 2: Tool을 추가로 만들었다면 이 리스트에 등록하세요
 
 
 # ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
