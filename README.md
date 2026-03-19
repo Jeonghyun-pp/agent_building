@@ -34,15 +34,19 @@ pip install -r requirements.txt
 > **API 키**: `agent.py` 상단의 `OPENAI_API_KEY`는 강사가 사전에 세팅합니다.
 > 직접 수정하지 마세요.
 
-팀 주제에 맞는 파일을 `agent.py`로 복사합니다.
+팀 주제에 맞는 파일을 세팅합니다.
+
+```bash
+python setup.py [번호]
+```
 
 | 팀 | 주제 | 명령어 |
 |----|------|--------|
-| 1 | 품질관리(QC) 봇 | `cp topics/agent_1_qc.py agent.py` |
-| 2 | SaaS 요금 상담봇 | `cp topics/agent_2_saas.py agent.py` |
-| 3 | 마케팅 성과 분석봇 | `cp topics/agent_3_marketing.py agent.py` |
-| 4 | 견적 산출봇 | `cp topics/agent_4_estimate.py agent.py` |
-| 5 | 건축 자재 계산봇 | `cp topics/agent_5_material.py agent.py` |
+| 1 | 품질관리(QC) 봇 | `python setup.py 1` |
+| 2 | SaaS 요금 상담봇 | `python setup.py 2` |
+| 3 | 마케팅 성과 분석봇 | `python setup.py 3` |
+| 4 | 견적 산출봇 | `python setup.py 4` |
+| 5 | 건축 자재 계산봇 | `python setup.py 5` |
 
 실행:
 
@@ -192,7 +196,7 @@ Agent는 Tool의 **파라미터 이름, 타입, docstring**만 보고 사용법�
 
 ## 채울 곳 (TODO 3개)
 
-`agent.py`를 열고 `#TODO`를 검색하면 수정할 곳 3군데가 나옵니다.
+`agent.py`와 `tools.py` 에서 `#TODO`를 검색하면 수정할 곳 3군데가 나옵니다.
 
 ### TODO 1 — Agent 이름 + 시스템 프롬프트
 
@@ -253,15 +257,20 @@ UI에서 실행하면 아래 루프가 실시간 로그로 표시됩니다.
 
 ```
 workshop-agent/
-├── agent.py            ← 여기를 수정합니다 (팀 주제 파일을 복사)
+├── agent.py            ← TODO 1, 3: Agent 이름/프롬프트/요청
+├── tools.py            ← TODO 2: Tool 함수 구현
+├── knowledge.py        ← Knowledge Base 데이터 (수정 불필요)
+├── config.py           ← API 설정 (수정 불필요)
+├── rag.py              ← RAG 검색 엔진 (수정 불필요)
 ├── run.py              ← 서버 (수정 불필요)
+├── setup.py            ← 주제 세팅 스크립트
 ├── requirements.txt
 ├── static/
 │   └── index.html      ← 브라우저 UI (수정 불필요)
 └── topics/
-    ├── agent_1_qc.py
-    ├── agent_2_saas.py
-    ├── agent_3_marketing.py
-    ├── agent_4_estimate.py
-    └── agent_5_material.py
+    ├── 1_qc/           ← 품질관리 봇
+    ├── 2_saas/         ← SaaS 요금 상담봇
+    ├── 3_marketing/    ← 마케팅 성과 분석봇
+    ├── 4_estimate/     ← 견적 산출봇
+    └── 5_material/     ← 건축 자재 계산봇
 ```
