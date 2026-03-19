@@ -4,12 +4,13 @@ AI Agent Workshop - 서버 실행 파일
 
 사용법:
   1. pip install -r requirements.txt
-  2. agent.py 에서 TODO를 채우세요
+  2. agent.py, tools.py 에서 TODO를 채우세요
   3. python run.py
   4. 브라우저에서 http://localhost:8000 을 여세요
 """
 
 import json
+import os
 import asyncio
 import importlib
 import traceback
@@ -24,14 +25,29 @@ app = FastAPI()
 _embedding_cache_backup = {}
 
 def load_agent_module():
-    """agent.py를 (재)로드하여 최신 코드를 반영합니다."""
+    """agent.py 및 관련 모듈을 (재)로드하여 최신 코드를 반영합니다."""
     global _embedding_cache_backup
+
+    # 의존성 순서대로 import
+    import config
+    import knowledge
+    import rag
+    import tools as tools_module
     import agent as agent_module
+
     # reload 전에 임베딩 캐시를 백업
-    _embedding_cache_backup = getattr(agent_module, "_embedding_cache", _embedding_cache_backup)
+    _embedding_cache_backup = rag._embedding_cache.copy()
+
+    # 의존성 순서대로 reload (참가자가 편집할 수 있는 파일 모두 반영)
+    importlib.reload(config)
+    importlib.reload(knowledge)
+    importlib.reload(rag)
+    importlib.reload(tools_module)
     importlib.reload(agent_module)
+
     # reload 후 캐시 복원
-    agent_module._embedding_cache = _embedding_cache_backup
+    rag._embedding_cache = _embedding_cache_backup
+
     return agent_module
 
 
@@ -43,9 +59,14 @@ def build_agent(agent_module):
 
     tools = agent_module.tools
     system_prompt = agent_module.SYSTEM_PROMPT
-    model = getattr(agent_module, "MODEL", "gpt-4o-mini")
+    model = getattr(agent_module, "MODEL", "openai/gpt-4o-mini")
 
-    llm = ChatOpenAI(model=model, temperature=0)
+    llm = ChatOpenAI(
+        model=model,
+        temperature=0,
+        openai_api_key=os.environ.get("OPENROUTER_API_KEY"),
+        openai_api_base="https://openrouter.ai/api/v1",
+    )
     llm_with_tools = llm.bind_tools(tools)
 
     def agent_node(state: MessagesState):
@@ -76,6 +97,7 @@ def get_info():
     """Agent 설정 정보를 반환합니다."""
     try:
         m = load_agent_module()
+        import knowledge
         return {
             "name": getattr(m, "AGENT_NAME", None) or "Agent",
             "systemPrompt": getattr(m, "SYSTEM_PROMPT", ""),
@@ -83,9 +105,9 @@ def get_info():
                 {"name": t.name, "description": t.description}
                 for t in getattr(m, "tools", [])
             ],
-            "knowledge": getattr(m, "KNOWLEDGE", []),
+            "knowledge": getattr(knowledge, "KNOWLEDGE", []),
             "userRequest": getattr(m, "USER_REQUEST", ""),
-            "model": getattr(m, "MODEL", "gpt-4o-mini"),
+            "model": getattr(m, "MODEL", "openai/gpt-4o-mini"),
         }
     except Exception as e:
         return {"error": str(e)}
@@ -207,7 +229,7 @@ if __name__ == "__main__":
         m = load_agent_module()
         agent_name = getattr(m, "AGENT_NAME", "Agent")
         tool_names = [t.name for t in getattr(m, "tools", [])]
-        model = getattr(m, "MODEL", "gpt-4o-mini")
+        model = getattr(m, "MODEL", "openai/gpt-4o-mini")
         print()
         print("  AI Agent Workshop")
         print("  " + "-" * 40)
